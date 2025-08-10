@@ -17,9 +17,10 @@
 #include "mqtt.h"
 
 // Todos:
+// Versionsanzeige bei Startup
 // empfangen von Fanspeed / Klappe nachrichten soll immer funktionieren aktuell muss ein passender Slot gefunden werden
-// empfangen der Zeit über mqtt skript vom Server
-// Statemachine Fanspeed manuell und automatisch in Betrieb nehmen
+// erl - empfangen der Zeit über mqtt skript vom Server
+// erl - Statemachine Fanspeed manuell und automatisch in Betrieb nehmen
 // Statemachine Klappe manuell und automatisch in Betrieb nehmen
 // Regelalgo entwerfen, implementieren und parametrieren.
 
@@ -30,8 +31,8 @@
 // SWTEST definieren wenn Meswerte durch Testfälle simuliert werden sollen.
 // Wenn normal gemessen wird, soll SWTEST nicht definiert sein.
 // -----------------------------------------------------------------------------
-#define SWTEST 1
-// #undef SWTEST
+// #define SWTEST 1
+#undef SWTEST
 
 // -----------------------------------------------------------------------------
 //  Defines für Adafruit MQTT Client
@@ -172,7 +173,7 @@ void setup() {
 
   Serial.println("Setup Ethernet "); 
   Ethernet.begin(mac);
-  delay(1000); //give the ethernet a second to initialize
+  delay(1000); //give the ethernet phy a second to initialize
 
   // Subscribe to MQTT
   mqtt.subscribe(&MQTT_fanstate);
@@ -195,6 +196,8 @@ void setup() {
   Serial.println("Setup Display");
   Mq.dsp.InitDisp();
   delay(500);
+  Mq.dsp.DisplayVersion();
+  
   Mq.displayDelete();
   // Scheduling:
   Serial.println("Setup Schedule");
@@ -208,7 +211,7 @@ void setup() {
   Serial.println("--------------------------------------------------------------");
   
   #ifdef SWTEST
-     M.setTestcase(2);
+     M.setTestcase(3);
 
      // 1 - Test Klappe
      // 2 - Test Nachtlüften
@@ -293,8 +296,10 @@ void loop() {
     M.energieBerechnen(diffTime,fanstate);
     
     // Tageswechsel 
-    Time tod = M.getTimeS();
-    if ((0 == tod.hour) && (0 == tod.min) && (30 > tod.sec)) {
+    // Time tod = M.getTimeS();
+    int sod = M.getSecOfDay();
+    // if ((0 == tod.hour) && (0 == tod.min) && (30 > tod.sec)) {
+    if (30 > sod) {
       State.resetRuntime();
       M.resetTagesEnergie();
       Serial.println("Lösche Summenvariablen, nach Tageswechsel");
@@ -421,7 +426,8 @@ void loop() {
           {
             State.setState((E_lueftenState) EL_MANUAL);
             Motor.setState(EL_MANUAL);
-            Motor.setFanspeed(fanstate);
+            //Motor.setFanspeed(fanstate);
+            Motor.ManDrehzahlSetzen(fanstate);
             Serial.println("Fanstate Manual  ");
             Serial.print("Fanspeed:  ");
             Serial.println(fanstate);

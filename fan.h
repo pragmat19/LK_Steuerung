@@ -11,16 +11,19 @@ private:
     int      fanspeed;   
     u8       fanAnalogV;
     u8       fanstep;  
+    u8       manfanspeed;
 
     // Reglerparameter      
     float    PropP;
     float    VxTP;
     float    UKP; 
     
+    
 public:
-             Fan();
+             Fan();         
     void     DrehzahlSetzen(E_lueftenState StateLueften, BaseMeas *measd);
     int      DrehzahlRegeln(BaseMeas *measd);
+    void     ManDrehzahlSetzen(int percentage);
     boolean  getFState();
     int      getFanspeed();
     void     setState(E_lueftenState state);

@@ -30,6 +30,7 @@ void StateMachine::addRuntime(unsigned long difftime)
  switch (StateLueften) 
   {
      case EL_AUS: 
+     case EL_AUS_T: 
         Betriebszeit_AUS+=difftime;
         break;
      case EL_ANLAUF: 
@@ -128,22 +129,28 @@ E_lueftenState StateMachine::ZustandLueften(BaseMeas *SMea)
          // erstes mal nach umschalten
        }
        // Umschalten nach Anlauf
-       if (Temp_Aussen < 24) {
-         if ((Temp_Keller < (Temp_LK_Sued-Koll_Hyst)) || (Temp_Keller < (Temp_LK_West-Koll_Hyst)))   {
-            StateLueften=EL_ANLAUF;
-            anlaufzaehler = 5;
-         }
+       
+       if ((Temp_Keller < (Temp_LK_Sued-Koll_Hyst)) || (Temp_Keller < (Temp_LK_West-Koll_Hyst)))   {
+          StateLueften=EL_ANLAUF;
+          anlaufzaehler = 5;
+       }
+
+       if (Temp_Aussen > 24) {
+          StateLueften=EL_AUS_T;
        }
        // Kühlen bei Nacht:  Temperatur und Feuchtigkeit aussen geringer als im Keller,
-       // Tageshöchsttemperatur mindestens 23°C, Kellertemperatur mindestens 18°C, Außentemepratur nicht geringer als 5°C  
+       // Tageshöchsttemperatur mindestens 24°C, Kellertemperatur mindestens 19°C, Außentemepratur nicht geringer als 5°C  
 
        // Serial.print("Temp_Aussen_max: "); 
        // Serial.println(Temp_Aussen_max);
-       if ((Temp_Aussen < Temp_Keller) && (AbsFeuchteAussen < AbsFeuchteKeller) && (Temp_Keller > 18) && (Temp_Aussen_max > 23))
+
+       // Nachtkühlen nur von Mai bis August zulassen, dann nicht mehr.
+       
+       if ((Temp_Aussen < Temp_Keller) && (AbsFeuchteAussen < AbsFeuchteKeller) && (Temp_Keller > 19) && (Temp_Aussen_max > 24))
        {
-          if ((GTime.hour >21) || (GTime.hour <9)) 
+          if (((GTime.hour >21) || (GTime.hour <9)) && ((GTime.mon>4)&&(GTime.mon<9)))
           {
-            if (Temp_Aussen > 5 )
+            if (Temp_Aussen > tempMinNachtkuehl )
             { 
               StateLueften=EL_NACHTKUEHLEN;
               // Serial.println("EL_NACHTKUEHLEN EIN wegen Temp Aussen < Temp Keller / Feuchtigkeit  ");
@@ -184,7 +191,7 @@ E_lueftenState StateMachine::ZustandLueften(BaseMeas *SMea)
      {
        if (Temp_Aussen > 24) 
        {
-          StateLueften=EL_AUS;
+          StateLueften=EL_AUS_T;
           // Serial.println("EL_AUS wegen Temp Aussen > 24 ");
        }
        if (Temp_Keller > Temp_LK_Ausgang) 
@@ -199,16 +206,21 @@ E_lueftenState StateMachine::ZustandLueften(BaseMeas *SMea)
      {
        // Außentemperatur geringer als Kellertemperatur
        // Abs Feuchtigkeit außen geringer Abs Feuchtigkeit Keller
-       if ((Temp_Aussen > Temp_Keller) && (AbsFeuchteAussen > AbsFeuchteKeller))
+       if ((Temp_Aussen > Temp_Keller) || ((Temp_LK_Sued-2.0) > Temp_Keller) || ((Temp_LK_West-2.0) > Temp_Keller))
        {
           StateLueften=EL_AUS;
           // Serial.println("EL_NACHTKUEHLEN AUS wegen Temp Aussen > Temp Keller / Feuchtigkeit  ");
        }
-       if (Temp_Aussen < 5)
+       if (Temp_Aussen < tempMinNachtkuehl)
        {
         StateLueften=EL_AUS;
        }
-       
+       if (AbsFeuchteAussen > AbsFeuchteKeller)
+       {
+        StateLueften=EL_AUS;
+       }
+       // Ausschaltzeit vorsehen morgens
+       // Ausschalttemperatur allgemein von 5 auf 12 Grad setzen
      }  
      break;
 
@@ -216,6 +228,19 @@ E_lueftenState StateMachine::ZustandLueften(BaseMeas *SMea)
      {
         // Serial.println("EL_Manual ");
      }
+     break;
+
+     case EL_AUS_T:
+     {
+       // Abschaltung erfolgt, da Außentemperatur größer als 24 Grad
+       // Rueckschalten zum normalen EL_AUS erst bei T_Aussen < 22 Grad
+       
+       if (Temp_Aussen < 22)
+       {
+          StateLueften=EL_AUS;
+          // Serial.println("EL_AUS_T --> EL_AUS wegen Temp Aussen < 22Grad ");
+       }
+     }  
      break;
   } 
   if (StateLueftenOld = StateLueften)
@@ -225,6 +250,7 @@ E_lueftenState StateMachine::ZustandLueften(BaseMeas *SMea)
   switch (StateLueften) 
   {
      case EL_AUS: 
+     case EL_AUS_T:
         // Serial.println("EL_AUS");
         digitalWrite(LkCfg::KellerLueftLedPin,LOW);
         digitalWrite(LkCfg::LueftAnlaufLedPin,LOW);
@@ -255,6 +281,7 @@ E_lueftenState StateMachine::ZustandLueften(BaseMeas *SMea)
   switch (StateLueftenOld) 
   {
      case EL_AUS: 
+     case EL_AUS_T:
         // Serial.println("EL_AUS");
         break;
      case EL_ANLAUF: 

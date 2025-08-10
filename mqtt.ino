@@ -546,6 +546,7 @@ char* MqttLk::LogStatusData()
       {
         strcat(Logstring,"EL_NACHTKUEHLEN;");
       };
+      break;
       case(EL_LWP):
       {
         strcat(Logstring,"EL_LWP;");
@@ -554,6 +555,11 @@ char* MqttLk::LogStatusData()
       case(EL_MANUAL):
       {
         strcat(Logstring,"EL_MANUAL;");        
+      };
+      break;
+      case (EL_AUS_T):
+      {
+        strcat(Logstring,"EL_AUS_T;");
       };
       break;
       default:
@@ -617,19 +623,7 @@ char* MqttLk::LogStatusData()
       {
         strcat(Logstring,";");
       };
-    };    
-  
-  //  char tmpBuffer[20]; 
-  strcat(Logstring,dtostrf(stmdata->getRuntimeAUS(), 6, 2, tmpBuffer));
-  strcat(Logstring,";");
-  strcat(Logstring,dtostrf(stmdata->getRuntimeEIN(), 6, 2, tmpBuffer));
-  strcat(Logstring,";");
-  strcat(Logstring,dtostrf(stmdata->getRuntimeNACHTK(), 6, 2, tmpBuffer));
-  strcat(Logstring,";");
-  strcat(Logstring,dtostrf(stmdata->getRuntimeLWP(), 6, 2, tmpBuffer));
-  strcat(Logstring,";");
-  strcat(Logstring,dtostrf(stmdata->getRuntimeMAN(), 6, 2, tmpBuffer));
-  strcat(Logstring,";");
+    };
 
   int zv=0;
   while (Logstring[zv]!=0) {

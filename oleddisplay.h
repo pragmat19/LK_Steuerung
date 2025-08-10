@@ -46,6 +46,7 @@ public:
     void UpdateDisp();
     void InitDisp();
     void ClearDisp();
+    void DisplayVersion();
 
 };
 

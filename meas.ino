@@ -1,4 +1,4 @@
-#include "meas.h"
+ #include "meas.h"
 // #include "lk_cfg.h"
 #include "TroykaDHT.h" //DHT Bibliothek laden
 #include <OneWire.h>
@@ -80,12 +80,13 @@ void BaseMeas::completeMeas()
  
   strcpy(measTime,rtc.getTimeStr());
   strcpy(measDate,rtc.getDateStr());
-  // RealTime = rtc.getTime();
-  // Serial.print("RTC: ");
-  // Serial.print(rtc.getDateStr());
-  // Serial.print("   ");
-  // Serial.println(rtc.getTimeStr());
-
+  // #ifdef 0
+  RealTime = rtc.getTime();
+  Serial.print("RTC: ");
+  Serial.print(rtc.getDateStr());
+  Serial.print("   ");
+  Serial.println(rtc.getTimeStr());
+  // #endif
   
   #ifdef DEBUG_TIME
     unsigned long stop3millis=millis();
@@ -269,29 +270,72 @@ float BaseMeas::absoluteFeuchte(float rh, float temp)
 
 float BaseMeas::calcLMS(int rate)
 {
+  int x=0;
+  float VoPerH;
+  float a;
+  float frate = float(rate);
+  float interp[12][2] ={
+    {0.0, 0.0},
+    {10.0,41.7},
+    {20.0,81.0},
+    {30.0,87.1},
+    {40.0,92.0},
+    {50.0,106.8},
+    {60.0,123.9},
+    {70.0,138.7},
+    {80.0,153.4},
+    {90.0,168.1},
+    {100.0,179.2},
+    {320000.0,200.0}
+  };
+
+  Serial.print("calcLMS fanrate: ");
+  
   if (rate > 100)
   {
     rate = 100;
   }
-  // Serial.print("calcLMS fanrate: ");
-  // Serial.println(rate); 
+  
+  // intervall finden
+  for (x=0;x<11;x++) {
+    if ( (rate >= interp[x][0]) && (rate < interp[x+1][0]))  break;
+  }
+  x++;
+  Serial.print(" interpol slot: ");
+  Serial.println(x);
+  Serial.print(" interpol rate: ");
+  Serial.println(rate);
+  
+  // Steigung berechnen
+  a= (interp[x][1]-interp[x-1][1])/(interp[x][0]-interp[x-1][0]);
+  Serial.print(" interpol steigung: ");
+  Serial.println(a);
+  
+  // interpolieren
+  VoPerH = a*(frate-interp[x][0])+interp[(x-1)][1];
+  Serial.print(" interpol wert : ");
+  Serial.println(VoPerH);
+   
+  Serial.print("calcLMS fanrate: ");
+  //Serial.println(rate); 
   
   // Berechnen des Luftmassenstroms
   // mpunkt = rho * Vpunkt
   float rho = -0.004615*tempAussen+1.307025;
   
   // Massenstrom Luft 54m³/h = 0.0388 kg/s Annahme 15% Lüfterstufe
+  // Massenstrom Luft  1m³/h = 0,000704 kg/s 
   // Massenstrom Luft   0m³/h = 0.0    kg/s          0% Lüfterstufe
   
-  float Vpunkt = 0.258666*(rate/100.0);
+  float Vpunkt = VoPerH/3600;
   float mpunkt = rho*Vpunkt;
 
-  // Serial.print("calcLMS Vpunkt: ");
-  // Serial.println(Vpunkt); 
-  // Serial.print("calcLMS rho: ");
-  // Serial.print(rho); 
-  // Serial.print("calcLMS mpunkt: ");
-  // Serial.print(mpunkt); 
+  Serial.print("calcLMS Vpunkt: ");
+  Serial.println(Vpunkt); 
+  Serial.print("calcLMS rho: ");
+  Serial.print(rho); 
+  Serial.print("calcLMS mpunkt: ");
+  Serial.print(mpunkt); 
   
   
   return mpunkt; 
@@ -299,8 +343,9 @@ float BaseMeas::calcLMS(int rate)
 
 void BaseMeas::energieBerechnen(unsigned long dtime, int fanspeed)
 { 
+  // dtime ist das letzte Zeitintervall in Millisekunden 
   const float cLuft = 1005;  // Wärmekapazität der Luft J/(kg*K)
-  float MassenStromLuft;  // Massenmstrom kg/s entspr Stufe 0,5/h 54m³/h
+  float MassenStromLuft;  // Massenstrom kg/s entspr Stufe 0,5/h 54m³/h
   // ToDo: Massenstrom an Luftmenge und Zeitintervall anpassen
    
   if (RealTime.date != old_date) 
@@ -311,7 +356,7 @@ void BaseMeas::energieBerechnen(unsigned long dtime, int fanspeed)
     old_date = RealTime.date;
   }
   // Wenn Keller Lüften aktiv dann aus Luftstrom und Temperatur die eingelüftete Energie berechnen
-  if (StateLueften == EL_KELLER)
+  if ((StateLueften == EL_KELLER) || (StateLueften == EL_ANLAUF) || (StateLueften == EL_NACHTKUEHLEN))
   {
     // Luftmassenstrom berechnen
     MassenStromLuft = calcLMS(fanspeed);
@@ -328,21 +373,32 @@ void BaseMeas::energieBerechnen(unsigned long dtime, int fanspeed)
     qLkGes = qLkGes + (pLkAkt*float(dtime)/1000);
     qKellerGes = qKellerGes + (pHeizAkt*float(dtime)/1000);
     // qKellerGes = qKellerGes + (pLkAkt*0.001388); 
-    // Serial.print("Q_LK_ges     [J] :  ");
-    // Serial.println(qLkGes);
-    // Serial.print("Q_Keller_ges [J] :  ");
-    // Serial.println(qKellerGes);   
+    
+    Serial.print("dtime       [ms] :  ");
+    Serial.println(dtime );
+    Serial.print("Q_LK_ges     [J] :  ");
+    Serial.println(qLkGes);
+    Serial.print("Q_Keller_ges [J] :  ");
+    Serial.println(qKellerGes);   
     
     // Serial.print("Tag:   ");
-    // Serial.println(RealTime.date);   
-    
+    // Serial.println(RealTime.date);     
   }
+  
+  if ((StateLueften == EL_AUS)||(StateLueften == EL_AUS_T))
+  {
+    // aktuelle Leistung   
+    pLkAkt = 0;
+    pHeizAkt = 0; 
+  }
+
+  
 };
 
 void BaseMeas::resetTagesEnergie()
 {
-    qLkGes = 0;
-    qKellerGes = 0;
+   // qLkGes = 0;
+   // qKellerGes = 0;
 };
 
     

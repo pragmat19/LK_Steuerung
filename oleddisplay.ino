@@ -20,6 +20,9 @@ void OledDisp::SetMode(E_lueftenState mode)
     case EL_AUS:
       strcpy(modeStr,"AUS");
     break;
+    case EL_AUS_T:
+      strcpy(modeStr,"AUS_T");
+    break;
     case EL_ANLAUF:
       strcpy(modeStr,"Anlauf");
     break;
@@ -108,7 +111,6 @@ void OledDisp::SetFan(int fanmode)
 };
 
 
-
 void OledDisp::InitDisp()
 {  
   //  Adafruit_SSD1306 OLdisp(OLED_RESET);
@@ -119,6 +121,21 @@ void OledDisp::InitDisp()
   };
 
 };
+
+void OledDisp::DisplayVersion()
+{
+  OLdisp.clearDisplay();
+  // set text color / Textfarbe setzen
+  OLdisp.setTextColor(WHITE);
+  OLdisp.setTextSize(0);
+  OLdisp.setCursor(SCREEN_H_LEFT,0);
+  OLdisp.print(__FILE__); 
+  //OLdisp.setCursor(SCREEN_H_LEFT,20);
+  //OLdisp.print("SWTEST :");
+  //OLdisp.setCursor(SCREEN_H_LEFT+100,20);
+  //OLdisp.print(SWTEST);
+};
+
 
 void OledDisp::UpdateDisp()
 {

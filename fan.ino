@@ -7,12 +7,17 @@ Fan::Fan()
   fanstep=1;
 };
 
+void Fan::ManDrehzahlSetzen(int percentage)
+{
+  manfanspeed = u8(percentage);
+}
 
 void Fan::DrehzahlSetzen(E_lueftenState StateLueften, BaseMeas *measd)
 {
   switch (StateLueften)
   {
      case EL_AUS:
+     case EL_AUS_T:
      {
       // Serial.println("EL_AUS");
       // Motorrelais ausschalten    
@@ -41,8 +46,8 @@ void Fan::DrehzahlSetzen(E_lueftenState StateLueften, BaseMeas *measd)
      case EL_LWP:
      {
         // Motorrelais einschalten
-        // Motordrehzahl auf 100% setzen
-        setFanspeed(100);
+        // Motordrehzahl auf 60% setzen
+        setFanspeed(60);
         
         
      };
@@ -55,6 +60,7 @@ void Fan::DrehzahlSetzen(E_lueftenState StateLueften, BaseMeas *measd)
         digitalWrite(LkCfg::MotorRelaisPin,HIGH);
         // Motordrehzahl auf empfangenen Wert setzen
         analogWrite(LkCfg::MotorPWMPin,1);
+        setFanspeed(manfanspeed);
      };
      break;
   }; 
@@ -112,7 +118,7 @@ int Fan::DrehzahlRegeln(BaseMeas *measd)
 
     case 3:
      // Serial.println("Switch: Fanstep 3");
-     retval= 100; // 100% Lüfterleistung
+     retval= 80; // 80% Lüfterleistung
      break;  
   }
   // setFanspeed(retval);

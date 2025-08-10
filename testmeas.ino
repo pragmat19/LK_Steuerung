@@ -41,10 +41,10 @@ void TestMeas::completeMeas()
   // Jahreszahl -20
   // Jahreszahl ersetzen
   
-  // Serial.print("RTC Test : ");
-  // Serial.print(measDate);
-  // Serial.print("   ");
-  // Serial.println(rtc.getTimeStr());
+  Serial.print("RTC Test : ");
+  Serial.print(measDate);
+  Serial.print("   ");
+  Serial.println(rtc.getTimeStr());
 
   switch(testcaseID)
   {
@@ -100,7 +100,7 @@ void TestMeas::completeMeas()
   // Serial.println(" °C ");
   // Serial.println();  
 
-  //energieBerechnen();
+  // energieBerechnen();
   absHumidityKeller=absoluteFeuchte(humidityKeller,tempKeller);
   absHumidityAussen=absoluteFeuchte(humidityAussen,tempAussen);
   

@@ -12,12 +12,14 @@ typedef enum
   EL_NACHTKUEHLEN,
   EL_LWP,
   EL_MANUAL,
+  EL_AUS_T
 } E_lueftenState;
 
 class StateMachine
 {
 private:
     const int kollHyst = 3.0;
+    const float tempMinNachtkuehl = 15.0;
     
     E_lueftenState StateLueften;
     E_lueftenState StateLueftenOld;
